@@ -13,7 +13,7 @@ Current milestone: M10 v1.1 "Map & more data" (owner request 2026-12-12; M0-M9 a
 - [x] M10-02 Wikidata adapter: stadium name, coordinates and capacity per club (one SPARQL request) → `team_venue` with source + fetched_at — contract + schema-changed tests
 - [ ] M10-03 ~~ClubElo adapter~~ parked: api.clubelo.com timed out from the owner's network on 2026-12-12 (noted once, not retried). The map's strength lens uses the league table and xG difference instead.
 - [x] M10-04 `GET /teams/map`: one entry per current club (stadium, colour, Elo, attendance, table, team KPIs, squad value, top need) + OpenAPI + TS types
-- [ ] M10-05 Web: Civilization-style UK hex map as the home page (stadium "cities", club territories, lenses, club panel); diagnosis moves to /clubs — tested in loading/empty/error/success
+- [x] M10-05 Web: Civilization-style UK hex map as the home page (stadium "cities", club territories, lenses, club panel); diagnosis moves to /clubs — tested in loading/empty/error/success
 - [ ] M10-06 Engine: club Elo as a value-model feature; re-evaluate on the held-out season and publish in EVALUATION.md
 - [ ] M10-07 README rewrite (tech stack explained for every reader) + new screenshots; PRD v1.4 + ADR-0003
 

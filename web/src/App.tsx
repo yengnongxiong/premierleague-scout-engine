@@ -5,6 +5,7 @@ import { Layout } from "./components/Layout";
 import { EmptyState, LoadingState } from "./components/states";
 
 // Route-level code splitting keeps the first load small (PRD §14: < 2 s locally).
+const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 const DiagnosisPage = lazy(() =>
   import("./pages/DiagnosisPage").then((m) => ({ default: m.DiagnosisPage })),
 );
@@ -38,7 +39,8 @@ export function App() {
     <Layout>
       <Suspense fallback={<LoadingState label="Loading page…" />}>
         <Routes>
-          <Route path="/" element={<DiagnosisPage />} />
+          <Route path="/" element={<MapPage />} />
+          <Route path="/clubs" element={<DiagnosisPage />} />
           <Route path="/clubs/:teamId/needs/:needId" element={<ShortlistPage />} />
           <Route path="/players/:playerId" element={<PlayerPage />} />
           <Route path="/compare" element={<ComparePage />} />

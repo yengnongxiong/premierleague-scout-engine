@@ -93,3 +93,11 @@ export function useShortlist(
     placeholderData: keepPreviousData,
   });
 }
+
+/** Every current club with stadium, table, crowds, KPIs, squad value and top need (map). */
+export function useLeagueMap() {
+  return useQuery({
+    queryKey: ["teams", "map"],
+    queryFn: async () => unwrap(await api.GET("/teams/map")),
+  });
+}

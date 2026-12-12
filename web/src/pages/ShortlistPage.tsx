@@ -72,7 +72,7 @@ export function ShortlistPage() {
       <header className="space-y-3">
         <p className="text-sm">
           <Link
-            to={`/?${new URLSearchParams([...carry.entries(), ["team", String(teamId ?? "")]]).toString()}`}
+            to={`/clubs?${new URLSearchParams([...carry.entries(), ["team", String(teamId ?? "")]]).toString()}`}
             className="text-accent-800 underline"
           >
             ← Back to the club diagnosis

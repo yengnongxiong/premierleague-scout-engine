@@ -25,6 +25,7 @@ export function errorBody(code: string, message: string): Schemas["ErrorResponse
 export const handlers = [
   http.get(apiPath("/health"), () => HttpResponse.json(syntheticHealth)),
   http.get(apiPath("/teams"), () => HttpResponse.json(data.teams)),
+  http.get(apiPath("/teams/map"), () => HttpResponse.json(data.leagueMap)),
   http.get(apiPath("/teams/search"), ({ request }) =>
     HttpResponse.json(data.teamSearch(new URL(request.url).searchParams.get("q") ?? "")),
   ),

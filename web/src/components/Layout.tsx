@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 
 import { useHealth } from "../hooks/useHealth";
 
 const NAV = [
-  { to: "/", label: "Club diagnosis", end: true },
+  { to: "/", label: "League map", end: true },
+  { to: "/clubs", label: "Club diagnosis", end: true },
   { to: "/compare", label: "Compare", end: false },
   { to: "/backtest", label: "Backtest", end: false },
   { to: "/methodology", label: "Methodology & data", end: false },
@@ -27,6 +28,8 @@ function ApiStatus() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
+  // The map is full-bleed; every other page sits in the reading column.
+  const fullBleed = useLocation().pathname === "/";
   return (
     <div className="min-h-screen">
       <a
@@ -35,7 +38,7 @@ export function Layout({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="border-b border-slate-200 bg-white">
+      <header className="h-14 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3">
           <NavLink to="/" className="text-lg font-semibold text-accent-800">
             PL Scout Engine
@@ -61,7 +64,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-6xl px-6 py-6">
+      <main id="main" className={fullBleed ? "" : "mx-auto max-w-6xl px-6 py-6"}>
         {children}
       </main>
       <footer className="mx-auto max-w-6xl px-6 pb-8 text-xs">

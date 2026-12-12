@@ -96,6 +96,7 @@ export const SOURCES: Record<string, string> = {
   override: "Manual override",
   vaastav: "FPL history (vaastav)",
   statsbomb: "StatsBomb open data",
+  wikidata: "Wikidata",
 };
 
 export function sourceLabel(source: string): string {

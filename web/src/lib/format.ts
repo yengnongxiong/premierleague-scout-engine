@@ -124,6 +124,14 @@ export function formatEurMillions(valueEur: Maybe<number>): string {
   return isMissing(valueEur) ? NOT_AVAILABLE : `€${oneDecimal.format(valueEur / EUR_PER_MILLION)}m`;
 }
 
+/** Large EUR totals: "€1.17bn" from a billion up, otherwise "€265.0m". */
+export function formatEurCompact(valueEur: Maybe<number>): string {
+  if (isMissing(valueEur) || Math.abs(valueEur) < 1000 * EUR_PER_MILLION) {
+    return formatEurMillions(valueEur);
+  }
+  return `€${twoDecimals.format(valueEur / (1000 * EUR_PER_MILLION))}bn`;
+}
+
 /** An age in years, one decimal. */
 export function formatAge(value: Maybe<number>): string {
   return isMissing(value) ? NOT_AVAILABLE : oneDecimal.format(value);

@@ -6,6 +6,8 @@
   --color-accent-600: #0d9488;
   --color-accent-700: #0f766e;
   --color-accent-800: #115e59;
+  /* Map typography: a classical serif, no web-font download (no external calls). */
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
 :root {
