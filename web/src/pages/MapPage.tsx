@@ -63,9 +63,23 @@ function Yields({ clubs, season }: { clubs: Club[]; season: string }) {
   );
 }
 
-function LensBar({ lens, onChange }: { lens: Lens; onChange: (id: string) => void }) {
+function LensBar({
+  lens,
+  onChange,
+  panelOpen,
+}: {
+  lens: Lens;
+  onChange: (id: string) => void;
+  panelOpen: boolean;
+}) {
+  // With the club view open (max-w-sm = 24rem on the right), centre the bar in what's left.
+  const place = panelOpen
+    ? "left-[calc((100%-24rem)/2)] w-[min(56rem,calc(100%-25.5rem))]"
+    : "left-1/2 w-[min(56rem,calc(100%-1.5rem))]";
   return (
-    <div className="absolute bottom-3 left-1/2 z-[5] w-[min(56rem,calc(100%-1.5rem))] -translate-x-1/2 rounded border border-amber-700/60 bg-[#0f1b2d]/95 p-2 text-amber-50 shadow-xl">
+    <div
+      className={`absolute bottom-3 ${place} z-[5] -translate-x-1/2 rounded border border-amber-700/60 bg-[#0f1b2d]/95 p-2 text-amber-50 shadow-xl`}
+    >
       <div role="group" aria-label="Map lens" className="flex flex-wrap justify-center gap-1">
         {LENSES.map((l) => (
           <button
@@ -168,6 +182,7 @@ export function MapPage() {
         ) : null}
         <LensBar
           lens={lens}
+          panelOpen={selected !== null}
           onChange={(id) => {
             update({ lens: id === "territory" ? undefined : id });
           }}
