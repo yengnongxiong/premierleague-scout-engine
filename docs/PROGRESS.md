@@ -1,12 +1,23 @@
 # Progress
-Status: COMPLETE               <!-- IN_PROGRESS or COMPLETE -->
-Active session: none
-Current milestone: none (M0-M9 and stretch S7, S2, S4, S5, S3 done; S1 and S6 need the owner's go-ahead)
+Status: IN_PROGRESS            <!-- IN_PROGRESS or COMPLETE -->
+Active session: 20261212T2256Z-fe46 started 2026-12-12T22:56:01Z
+Current milestone: M10 v1.1 "Map & more data" (owner request 2026-12-12; M0-M9 and stretch S7, S2, S4, S5, S3 done; owner chose PL-only, so S6 stays parked)
 
 ## Plan for this session
-- (none: the project is complete and released as v1.0.0. Open items for the owner are under Questions.)
+- Owner request (chat, 2026-12-12): more free public data, a Civilization-style UK map as the new home page (clubs at their stadiums, click to open a club), a stronger and leaner engine, frequent pushes, a friendlier README with the tech stack explained.
+- Work M10-01 to M10-07 in order, pushing after each.
 
 ## Task queue (current milestone)
+### M10 v1.1 Map & more data
+- [ ] M10-01 ESPN: parse match attendance and club colours from the scoreboards already downloaded (no new requests) — migration 0007, contract tests
+- [ ] M10-02 Wikidata adapter: stadium name, coordinates and capacity per club (one SPARQL request) → `team_venue` with source + fetched_at — contract + schema-changed tests
+- [ ] M10-03 ClubElo adapter: club Elo ratings by date (today + each training season's end) → `fact_team_elo` — contract tests
+- [ ] M10-04 `GET /league/map`: one entry per current club (stadium, colour, Elo, attendance, table, team KPIs, squad value, top need) + OpenAPI + TS types
+- [ ] M10-05 Web: Civilization-style UK hex map as the home page (stadium "cities", club territories, lenses, club panel); diagnosis moves to /clubs — tested in loading/empty/error/success
+- [ ] M10-06 Engine: club Elo as a value-model feature; re-evaluate on the held-out season and publish in EVALUATION.md
+- [ ] M10-07 README rewrite (tech stack explained for every reader) + new screenshots; PRD v1.4 + ADR-0003
+
+### Earlier milestones (M0-M9, stretch)
 - [x] M0-01 Apply ADR-0001 edits to PRD, bump to v1.1 + changelog — PRD diff matches ADR list
 - [x] M0-02 Python skeleton: pyproject (uv), src/scout package, errors.py, config.py (pydantic-settings + YAML), Typer CLI with `--help`, conftest network guard — `uv run scout --help`, pytest, ruff, mypy pass
 - [x] M0-03 config/*.yaml stubs (settings, kpis, fit_weights, positions, team_aliases) loaded + validated by config.py — unit tests pass
