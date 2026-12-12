@@ -147,6 +147,29 @@ def test_fetch_requests_each_match_day_up_to_today(tmp_path: Path) -> None:
     assert len(adapter.parse(snaps)) == 4
 
 
+def test_refresh_requests_only_new_or_unfinished_days(tmp_path: Path) -> None:
+    store = SnapshotStore(tmp_path)
+    first = EspnAdapter(BASE, [SEASON], TOLERANCE, today=lambda: date(2025, 8, 25))
+    with _client(_handler([])) as client:
+        before = first.parse(first.fetch(client, store))
+    calls: list[str] = []
+    later = EspnAdapter(BASE, [SEASON], TOLERANCE, today=lambda: date(2025, 9, 1))
+    with _client(_handler(calls)) as client:
+        snaps = later.fetch(client, store)
+    # 16 and 23 August were finished last time: only the calendar and the new day are asked.
+    assert calls == ["20250801", "20250830"]
+    after = later.parse(snaps)
+    assert len(after) >= len(before)
+    cols = ["espn_event_id", "is_home", "possession_share", "attendance"]
+    kept = after[after["espn_event_id"].isin(before["espn_event_id"])][cols]
+    pd.testing.assert_frame_equal(kept.reset_index(drop=True), before[cols].reset_index(drop=True))
+    # 30 August still has an unfinished match, so the next refresh asks for it again.
+    calls.clear()
+    with _client(_handler(calls)) as client:
+        later.fetch(client, store)
+    assert calls == ["20250801", "20250830"]
+
+
 def test_fetch_rejects_the_wrong_season(tmp_path: Path) -> None:
     adapter = EspnAdapter(BASE, [SEASON], TOLERANCE, today=lambda: date(2026, 6, 1))
     with (

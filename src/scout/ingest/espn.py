@@ -6,8 +6,10 @@ request, so it is not scraped (CLAUDE.md rule 11). ESPN's public scoreboard JSON
 team's ``possessionPct`` for finished Premier League matches.
 
 Fetch: one request returns the season's calendar of match days (any date inside the season
-does), then one request per match day up to today. Each season is stored as one JSON
-snapshot of the raw day responses, so builds replay offline.
+does), then one request per match day up to today. A day whose matches had all finished in
+the previous snapshot is carried forward instead of re-requested (a finished result doesn't
+change), so a refresh asks only for new or unfinished days. Each season is stored as one
+JSON snapshot of the raw day responses, so builds replay offline.
 
 Parse: one row per team per completed match, with the team's and the opponent's possession
 share in [0, 1], plus two facts the same responses already carry at no extra request: the
@@ -101,6 +103,20 @@ def _start_year(season: str) -> int:
     return int(match.group(1))
 
 
+def _all_finished(day: object) -> bool:
+    """True if a stored scoreboard has matches and every one of them is completed."""
+    events = day.get("events") if isinstance(day, Mapping) else None
+    if not isinstance(events, list) or not events:
+        return False
+    try:
+        return all(
+            bool((e.get("status") or e["competitions"][0]["status"])["type"]["completed"])
+            for e in events
+        )
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return False  # unreadable: fetch it again
+
+
 def _schema_error(snap: RawSnapshot, what: str) -> DataValidationError:
     return DataValidationError(f"espn schema changed in {snap.name}: {what}")
 
@@ -152,13 +168,19 @@ class EspnAdapter(SourceAdapter):
                 raise DataValidationError(
                     f"espn returned season {season_year} when asked for {season}"
                 )
+            previous = store.latest(SOURCE, snapshot_name(season))
+            stored = previous.read_json() if previous else None
+            known = stored.get("days") if isinstance(stored, dict) else None
+            if not isinstance(known, dict):
+                known = {}
             days: dict[str, Any] = {}
             for entry in calendar:
                 day = pd.Timestamp(entry).date()
                 if day > today:
                     continue
                 key = day.strftime("%Y%m%d")
-                days[key] = self._scoreboard(client, key)
+                old = known.get(key)
+                days[key] = old if _all_finished(old) else self._scoreboard(client, key)
             payload = {"season": season, "calendar": calendar, "days": days}
             snapshots.append(
                 store.write(SOURCE, snapshot_name(season), json.dumps(payload).encode())
