@@ -1,19 +1,26 @@
 """Fantasy Premier League adapter (PRD §7.1, Tier 1).
 
 Endpoints: ``bootstrap-static/`` (season events, teams, players, availability),
-``fixtures/`` and ``element-summary/{id}/`` (per-match history). FPL fields are
-undocumented, so every payload is validated against pydantic models and a missing field
-raises :class:`~scout.errors.DataValidationError` ("schema changed") instead of silently
-producing zeros. FPL ``id`` is reassigned every season, so rows carry the stable ``code``
-(CLAUDE.md rule 6). The season string is derived from the events list, never hardcoded
-(rule 7).
+``fixtures/``, ``event/{gw}/live/`` (every player's stats for one gameweek) and
+``element-summary/{id}/`` (one player's per-match history).
+
+Per-match rows come from the live endpoint: one request per gameweek instead of one per
+player (~15 instead of ~450 requests, minutes faster at the polite rate). A gameweek total
+can't be split by match when a player had two fixtures (double gameweek) or moved clubs, so
+only those players fall back to ``element-summary``; both paths produce identical rows.
+
+FPL fields are undocumented, so every payload is validated against pydantic models and a
+missing field raises :class:`~scout.errors.DataValidationError` ("schema changed") instead
+of silently producing zeros. FPL ``id`` is reassigned every season, so rows carry the stable
+``code`` (CLAUDE.md rule 6). The season string is derived from the events list, never
+hardcoded (rule 7).
 """
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pandas as pd
@@ -32,6 +39,14 @@ FIXTURES = "fixtures.json"
 def element_summary_name(element_id: int) -> str:
     """Snapshot file name for one player's ``element-summary`` payload."""
     return f"element-summary-{element_id}.json"
+
+
+LIVE_PREFIX = "event-live-"
+
+
+def event_live_name(event_id: int) -> str:
+    """Snapshot file name for one gameweek's ``event/{id}/live`` payload."""
+    return f"{LIVE_PREFIX}{event_id}.json"
 
 
 class _Model(BaseModel):
@@ -111,18 +126,12 @@ class FplFixture(_Model):
     finished: bool
 
 
-class FplHistoryRow(_Model):
-    """One player-match row from ``element-summary`` ``history``.
+class FplMatchStats(_Model):
+    """A player's stats for one match (``element-summary``) or gameweek (``event/live``).
 
     Expected-stat fields arrive as decimal strings; pydantic converts them to float.
     """
 
-    element: int
-    fixture: int
-    opponent_team: int
-    was_home: bool
-    kickoff_time: datetime
-    round: int
     minutes: int
     starts: int
     goals_scored: int
@@ -140,6 +149,89 @@ class FplHistoryRow(_Model):
     saves: int
     goals_conceded: int
     penalties_saved: int
+
+
+class FplHistoryRow(FplMatchStats):
+    """One player-match row from ``element-summary`` ``history``."""
+
+    element: int
+    fixture: int
+    opponent_team: int
+    was_home: bool
+    kickoff_time: datetime
+    round: int
+
+
+class FplLiveExplain(_Model):
+    """A fixture the gameweek's stats came from."""
+
+    fixture: int
+
+
+class FplLiveElement(_Model):
+    """One player's gameweek in ``event/{id}/live``."""
+
+    id: int
+    stats: FplMatchStats
+    explain: list[FplLiveExplain]
+
+
+class FplEventLive(_Model):
+    """The ``event/{id}/live`` payload."""
+
+    elements: list[FplLiveElement]
+
+
+def live_history(
+    boot: FplBootstrap, fixtures: dict[int, FplFixture], live: Sequence[RawSnapshot]
+) -> tuple[list[FplHistoryRow], set[int]]:
+    """Per-match history rows from gameweek snapshots, plus players needing a fallback.
+
+    A gameweek's stats are one match's stats when the player had exactly one fixture and
+    played it for his current club. Otherwise (double gameweek, mid-season move) the player
+    is returned in the fallback set and gets no live rows at all, so his whole season comes
+    from ``element-summary`` and nothing is counted twice.
+    """
+    team_of = {e.id: e.team for e in boot.elements}
+    # As before the live path: players without a minute this season have no rows.
+    played = {e.id for e in boot.elements if e.minutes > 0}
+    rows: list[FplHistoryRow] = []
+    fallback: set[int] = set()
+    for snap in live:
+        gameweek = int(snap.name.removeprefix(LIVE_PREFIX).removesuffix(".json"))
+        for e in _validate(FplEventLive, snap.read_json(), snap.name).elements:
+            if e.id not in team_of:
+                raise DataValidationError(f"FPL live row for unknown element {e.id}")
+            ids = {x.fixture for x in e.explain}
+            if not ids or e.id not in played:
+                continue
+            fx = fixtures.get(next(iter(ids)))
+            team = team_of[e.id]
+            if (
+                len(ids) > 1
+                or fx is None
+                or fx.kickoff_time is None
+                or team
+                not in (
+                    fx.team_h,
+                    fx.team_a,
+                )
+            ):
+                fallback.add(e.id)
+                continue
+            home = fx.team_h == team
+            rows.append(
+                FplHistoryRow(
+                    element=e.id,
+                    fixture=fx.id,
+                    opponent_team=fx.team_a if home else fx.team_h,
+                    was_home=home,
+                    kickoff_time=fx.kickoff_time,
+                    round=gameweek,
+                    **e.stats.model_dump(),
+                )
+            )
+    return [r for r in rows if r.element not in fallback], fallback
 
 
 class FplElementSummary(_Model):
@@ -180,19 +272,35 @@ class FplAdapter(SourceAdapter):
     # -- fetch ---------------------------------------------------------------------------
 
     def fetch(self, client: PoliteClient, store: SnapshotStore) -> list[RawSnapshot]:
-        """Snapshot bootstrap-static, fixtures, and element-summary for players with minutes."""
+        """Snapshot bootstrap-static, fixtures and each started gameweek's live stats.
+
+        ``element-summary`` is fetched only for players whose gameweeks can't be split by
+        match (``live_history``'s fallback set).
+        """
         bootstrap_snap = store.write(
             SOURCE, BOOTSTRAP, client.get(self.base_url + "bootstrap-static/")
         )
         snapshots = [bootstrap_snap]
         snapshots.append(store.write(SOURCE, FIXTURES, client.get(self.base_url + "fixtures/")))
         bootstrap = self.parse_bootstrap(bootstrap_snap)
-        for element in bootstrap.elements:
-            if element.minutes <= 0:
-                continue
-            url = f"{self.base_url}element-summary/{element.id}/"
-            snapshots.append(store.write(SOURCE, element_summary_name(element.id), client.get(url)))
-        logger.info("fpl fetch complete", extra={"snapshots": len(snapshots)})
+        now = datetime.now(UTC)
+        live = [
+            store.write(
+                SOURCE, event_live_name(ev.id), client.get(f"{self.base_url}event/{ev.id}/live/")
+            )
+            for ev in bootstrap.events
+            if ev.deadline_time <= now
+        ]
+        snapshots += live
+        team_codes = {t.id: t.code for t in bootstrap.teams}
+        _, fixture_list = self._load_fixtures(snapshots, team_codes)
+        _, fallback = live_history(bootstrap, {f.id: f for f in fixture_list}, live)
+        for element_id in sorted(fallback):
+            url = f"{self.base_url}element-summary/{element_id}/"
+            snapshots.append(store.write(SOURCE, element_summary_name(element_id), client.get(url)))
+        logger.info(
+            "fpl fetch complete", extra={"snapshots": len(snapshots), "fallback": len(fallback)}
+        )
         return snapshots
 
     # -- parse ---------------------------------------------------------------------------
@@ -317,12 +425,25 @@ class FplAdapter(SourceAdapter):
         team_codes = {t.id: t.code for t in boot.teams}
         _, fixture_list = self._load_fixtures(snapshots, team_codes)
         fixtures = {f.id: f for f in fixture_list}
-        rows: list[dict[str, object]] = []
+        live = [s for s in snapshots if s.name.startswith(LIVE_PREFIX)]
+        history, fallback = live_history(boot, fixtures, live)
+        # (rows, fetched_at): live rows, then element-summary rows. With live snapshots in the
+        # run, a summary is used only for a fallback player (older summaries may linger).
+        sources: list[tuple[list[FplHistoryRow], datetime]] = [
+            ([h for h in history if h.round == int(s.name[len(LIVE_PREFIX) : -5])], s.fetched_at)
+            for s in live
+        ]
         for snap in snapshots:
             if not snap.name.startswith("element-summary-"):
                 continue
+            element_id = int(snap.name.removeprefix("element-summary-").removesuffix(".json"))
+            if live and element_id not in fallback:
+                continue
             summary = _validate(FplElementSummary, snap.read_json(), snap.name)
-            for h in summary.history:
+            sources.append((summary.history, snap.fetched_at))
+        rows: list[dict[str, object]] = []
+        for history_rows, fetched_at in sources:
+            for h in history_rows:
                 if h.element not in codes:
                     raise DataValidationError(f"FPL history row for unknown element {h.element}")
                 if h.fixture not in fixtures:
@@ -358,7 +479,7 @@ class FplAdapter(SourceAdapter):
                         "goals_conceded": h.goals_conceded,
                         "penalties_saved": h.penalties_saved,
                         "source": SOURCE,
-                        "fetched_at": snap.fetched_at,
+                        "fetched_at": fetched_at,
                     }
                 )
         return pd.DataFrame(rows)

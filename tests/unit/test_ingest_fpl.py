@@ -15,7 +15,9 @@ from scout.ingest.fpl import (
     FIXTURES,
     FplAdapter,
     FplEvent,
+    FplMatchStats,
     element_summary_name,
+    event_live_name,
     season_from_events,
 )
 
@@ -159,8 +161,73 @@ def test_missing_snapshot_fails(adapter: FplAdapter, tmp_path: Path) -> None:
         adapter.parse(_snapshots(tmp_path, payloads))
 
 
-def test_fetch_snapshots_only_players_with_minutes(adapter: FplAdapter, tmp_path: Path) -> None:
+def _live_from_summaries(payloads: dict[str, object]) -> dict[str, object]:
+    """Build ``event/{gw}/live`` payloads from the element-summary fixtures (same matches)."""
+    stats_keys = list(FplMatchStats.model_fields)
+    by_round: dict[int, list[dict[str, object]]] = {}
+    for name, body in payloads.items():
+        if not name.startswith("element-summary-"):
+            continue
+        assert isinstance(body, dict)
+        for h in body["history"]:
+            by_round.setdefault(h["round"], []).append(
+                {
+                    "id": h["element"],
+                    "stats": {k: h[k] for k in stats_keys},
+                    "explain": [{"fixture": h["fixture"], "stats": []}],
+                }
+            )
+    return {event_live_name(gw): {"elements": rows} for gw, rows in by_round.items()}
+
+
+def _live_payloads() -> dict[str, object]:
     payloads = _payloads()
+    live = _live_from_summaries(payloads)
+    return {k: v for k, v in payloads.items() if not k.startswith("element-summary-")} | live
+
+
+def test_live_rows_equal_element_summary_rows(adapter: FplAdapter, tmp_path: Path) -> None:
+    from_summaries = adapter.parse(_snapshots(tmp_path / "a", _payloads()))
+    from_live = adapter.parse(_snapshots(tmp_path / "b", _live_payloads()))
+    key = ["fpl_code", "fpl_fixture_code"]
+    pd.testing.assert_frame_equal(
+        from_live.sort_values(key).reset_index(drop=True),
+        from_summaries.sort_values(key).reset_index(drop=True),
+        check_like=True,
+    )
+
+
+def test_double_gameweek_or_move_falls_back_to_element_summary(
+    adapter: FplAdapter, tmp_path: Path
+) -> None:
+    payloads = _live_payloads()
+    live = payloads[event_live_name(2)]
+    assert isinstance(live, dict)
+    # Player 11 has two fixtures in gameweek 2: the total can't be split by match.
+    first = next(e for e in live["elements"] if e["id"] == 11)
+    first["explain"].append({"fixture": 101, "stats": []})
+    summary = _payloads()[element_summary_name(11)]
+    rows = adapter.parse(_snapshots(tmp_path, payloads | {element_summary_name(11): summary}))
+    # His whole season comes from element-summary (no live row counted twice).
+    boot = payloads[BOOTSTRAP]
+    assert isinstance(boot, dict)
+    code = next(e["code"] for e in boot["elements"] if e["id"] == 11)
+    assert len(rows[rows["fpl_code"] == code]) == 2
+    assert len(rows) == 4
+
+
+def test_fetch_uses_live_gameweeks_and_summaries_only_for_fallbacks(
+    adapter: FplAdapter, tmp_path: Path
+) -> None:
+    payloads = _payloads() | _live_from_summaries(_payloads())
+    boot = payloads[BOOTSTRAP]
+    assert isinstance(boot, dict)
+    # Player 12 moved to club 3 after these matches: his gameweeks need element-summary.
+    next(e for e in boot["elements"] if e["id"] == 12)["team"] = 3
+    boot["teams"].append({"id": 3, "code": 93, "name": "Moved Here", "short_name": "MVH"})
+    for ev in boot["events"]:
+        if ev["id"] == 38:
+            ev["deadline_time"] = "2999-01-01T00:00:00Z"  # not started: not requested
     requested: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -170,9 +237,10 @@ def test_fetch_snapshots_only_players_with_minutes(adapter: FplAdapter, tmp_path
             body = payloads[BOOTSTRAP]
         elif path.endswith("fixtures/"):
             body = payloads[FIXTURES]
+        elif "/event/" in path:
+            body = payloads[event_live_name(int(path.split("/")[-3]))]
         else:
-            element_id = int(path.rstrip("/").split("/")[-1])
-            body = payloads[element_summary_name(element_id)]
+            body = payloads[element_summary_name(int(path.rstrip("/").split("/")[-1]))]
         return httpx.Response(200, content=json.dumps(body).encode())
 
     cfg = load_config(PROJECT_ROOT / "config").settings.ingest
@@ -184,8 +252,12 @@ def test_fetch_snapshots_only_players_with_minutes(adapter: FplAdapter, tmp_path
     assert [s.name for s in snaps] == [
         BOOTSTRAP,
         FIXTURES,
-        element_summary_name(11),
+        event_live_name(1),
+        event_live_name(2),
         element_summary_name(12),
     ]
-    assert not any(p.endswith("/13/") for p in requested)  # 0 minutes → not fetched
-    assert len(adapter.parse(snaps)) == 4
+    assert len(requested) == 5  # instead of one request per player
+    rows = adapter.parse(snaps)
+    assert len(rows) == 4
+    moved = rows[rows["fpl_code"] == next(e["code"] for e in boot["elements"] if e["id"] == 12)]
+    assert len(moved) == 2  # both matches, attributed from element-summary's was_home

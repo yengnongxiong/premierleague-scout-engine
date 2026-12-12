@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,9 @@ from scout.cli import app
 from scout.config import PROJECT_ROOT, AppConfig, Settings, load_config
 from scout.errors import ConfigError
 from scout.ingest import runner
+from scout.ingest.fpl import event_live_name
 from scout.ingest.runner import IngestResult, club_aliases, run_ingest
+from tests.unit.test_ingest_fpl import _live_from_summaries, _payloads
 
 FIX = PROJECT_ROOT / "tests" / "fixtures"
 
@@ -31,6 +34,9 @@ def _handler(request: httpx.Request) -> httpx.Response:
             )
         if path.endswith("fixtures/"):
             return httpx.Response(200, content=(FIX / "fpl/synthetic_fixtures.json").read_bytes())
+        if "/event/" in path:
+            live = _live_from_summaries(_payloads())[event_live_name(int(path.split("/")[-3]))]
+            return httpx.Response(200, content=json.dumps(live).encode())
         element = path.rstrip("/").split("/")[-1]
         return httpx.Response(
             200, content=(FIX / f"fpl/synthetic_element_summary_{element}.json").read_bytes()
