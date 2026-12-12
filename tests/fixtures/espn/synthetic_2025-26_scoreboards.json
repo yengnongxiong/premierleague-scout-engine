@@ -7,24 +7,49 @@
         {
           "id": "990001",
           "date": "2025-08-16T14:00Z",
-          "status": {"type": {"name": "STATUS_FULL_TIME", "completed": true}},
+          "status": {
+            "type": {
+              "name": "STATUS_FULL_TIME",
+              "completed": true
+            }
+          },
           "competitions": [
             {
               "competitors": [
                 {
                   "homeAway": "home",
-                  "team": {"id": "1", "displayName": "Synthetic Rovers"},
+                  "team": {
+                    "id": "1",
+                    "displayName": "Synthetic Rovers",
+                    "color": "EF0107"
+                  },
                   "statistics": [
-                    {"name": "foulsCommitted", "displayValue": "11"},
-                    {"name": "possessionPct", "displayValue": "58.0"}
+                    {
+                      "name": "foulsCommitted",
+                      "displayValue": "11"
+                    },
+                    {
+                      "name": "possessionPct",
+                      "displayValue": "58.0"
+                    }
                   ]
                 },
                 {
                   "homeAway": "away",
-                  "team": {"id": "2", "displayName": "Fixture Town"},
-                  "statistics": [{"name": "possessionPct", "displayValue": "42.0"}]
+                  "team": {
+                    "id": "2",
+                    "displayName": "Fixture Town",
+                    "color": "not-a-colour"
+                  },
+                  "statistics": [
+                    {
+                      "name": "possessionPct",
+                      "displayValue": "42.0"
+                    }
+                  ]
                 }
-              ]
+              ],
+              "attendance": 52113
             }
           ]
         }
@@ -35,21 +60,43 @@
         {
           "id": "990002",
           "date": "2025-08-23T14:00Z",
-          "status": {"type": {"name": "STATUS_FULL_TIME", "completed": true}},
+          "status": {
+            "type": {
+              "name": "STATUS_FULL_TIME",
+              "completed": true
+            }
+          },
           "competitions": [
             {
               "competitors": [
                 {
                   "homeAway": "home",
-                  "team": {"id": "2", "displayName": "Fixture Town"},
-                  "statistics": [{"name": "possessionPct", "displayValue": "61.0"}]
+                  "team": {
+                    "id": "2",
+                    "displayName": "Fixture Town"
+                  },
+                  "statistics": [
+                    {
+                      "name": "possessionPct",
+                      "displayValue": "61.0"
+                    }
+                  ]
                 },
                 {
                   "homeAway": "away",
-                  "team": {"id": "1", "displayName": "Synthetic Rovers"},
-                  "statistics": [{"name": "possessionPct", "displayValue": "39.0"}]
+                  "team": {
+                    "id": "1",
+                    "displayName": "Synthetic Rovers"
+                  },
+                  "statistics": [
+                    {
+                      "name": "possessionPct",
+                      "displayValue": "39.0"
+                    }
+                  ]
                 }
-              ]
+              ],
+              "attendance": 0
             }
           ]
         }
@@ -60,18 +107,29 @@
         {
           "id": "990003",
           "date": "2025-08-30T14:00Z",
-          "status": {"type": {"name": "STATUS_FULL_TIME", "completed": true}},
+          "status": {
+            "type": {
+              "name": "STATUS_FULL_TIME",
+              "completed": true
+            }
+          },
           "competitions": [
             {
               "competitors": [
                 {
                   "homeAway": "home",
-                  "team": {"id": "1", "displayName": "Synthetic Rovers"},
+                  "team": {
+                    "id": "1",
+                    "displayName": "Synthetic Rovers"
+                  },
                   "statistics": []
                 },
                 {
                   "homeAway": "away",
-                  "team": {"id": "3", "displayName": "Old Opponents"}
+                  "team": {
+                    "id": "3",
+                    "displayName": "Old Opponents"
+                  }
                 }
               ]
             }
@@ -80,12 +138,29 @@
         {
           "id": "990004",
           "date": "2025-08-30T16:30Z",
-          "status": {"type": {"name": "STATUS_POSTPONED", "completed": false}},
+          "status": {
+            "type": {
+              "name": "STATUS_POSTPONED",
+              "completed": false
+            }
+          },
           "competitions": [
             {
               "competitors": [
-                {"homeAway": "home", "team": {"id": "2", "displayName": "Fixture Town"}},
-                {"homeAway": "away", "team": {"id": "3", "displayName": "Old Opponents"}}
+                {
+                  "homeAway": "home",
+                  "team": {
+                    "id": "2",
+                    "displayName": "Fixture Town"
+                  }
+                },
+                {
+                  "homeAway": "away",
+                  "team": {
+                    "id": "3",
+                    "displayName": "Old Opponents"
+                  }
+                }
               ]
             }
           ]

@@ -66,6 +66,7 @@ class DimTeam(Base):
     fpl_code: Mapped[int | None] = mapped_column(Integer, unique=True)
     understat_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     tm_id: Mapped[str | None] = mapped_column(String(20), unique=True)
+    color: Mapped[str | None] = mapped_column(String(7), doc="Primary colour (ESPN), #rrggbb")
 
 
 class DimPlayer(Base):
@@ -154,6 +155,7 @@ class FactTeamMatch(Base):
     deep: Mapped[int | None] = mapped_column(Integer)
     deep_allowed: Mapped[int | None] = mapped_column(Integer)
     possession: Mapped[float | None] = mapped_column(Float, doc="Share in [0, 1]")
+    attendance: Mapped[int | None] = mapped_column(Integer, doc="Crowd, on the home row (ESPN)")
     set_piece_xg: Mapped[float | None] = mapped_column(Float)
     set_piece_xga: Mapped[float | None] = mapped_column(Float)
     open_play_xga: Mapped[float | None] = mapped_column(Float)

@@ -225,6 +225,7 @@ def build_warehouse(
             }
             event_ids = dims.matches_from_espn(possession, name_to_team)
             facts.team_possession_espn(possession, event_ids, name_to_team)
+            dims.team_colors(possession, name_to_team)
             facts.snapshots(espn_snaps, "ok", len(possession))
         tm_players = _source_ids(mapping, "transfermarkt_id", player_ids, str)
         values = [f for f in (tm_live, tm_history) if f is not None and not f.empty]

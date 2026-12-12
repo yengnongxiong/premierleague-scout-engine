@@ -9,7 +9,7 @@ Current milestone: M10 v1.1 "Map & more data" (owner request 2026-12-12; M0-M9 a
 
 ## Task queue (current milestone)
 ### M10 v1.1 Map & more data
-- [ ] M10-01 ESPN: parse match attendance and club colours from the scoreboards already downloaded (no new requests) — migration 0007, contract tests
+- [x] M10-01 ESPN: parse match attendance and club colours from the scoreboards already downloaded (no new requests) — migration 0007, contract tests
 - [ ] M10-02 Wikidata adapter: stadium name, coordinates and capacity per club (one SPARQL request) → `team_venue` with source + fetched_at — contract + schema-changed tests
 - [ ] M10-03 ClubElo adapter: club Elo ratings by date (today + each training season's end) → `fact_team_elo` — contract tests
 - [ ] M10-04 `GET /league/map`: one entry per current club (stadium, colour, Elo, attendance, table, team KPIs, squad value, top need) + OpenAPI + TS types

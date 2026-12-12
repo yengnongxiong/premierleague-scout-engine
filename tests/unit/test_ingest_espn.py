@@ -4,13 +4,20 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pandas as pd
 import pytest
 
 from scout.config import PROJECT_ROOT, load_config
 from scout.dsa.token_bucket import TokenBucket
 from scout.errors import DataValidationError, SourceUnavailableError
 from scout.ingest.base import PoliteClient, RawSnapshot, SnapshotStore
-from scout.ingest.espn import EspnAdapter, parse_possession, snapshot_name
+from scout.ingest.espn import (
+    EspnAdapter,
+    parse_attendance,
+    parse_color,
+    parse_possession,
+    snapshot_name,
+)
 
 FIXTURE = PROJECT_ROOT / "tests" / "fixtures" / "espn" / "synthetic_2025-26_scoreboards.json"
 FETCHED_AT = datetime(2026, 9, 1, tzinfo=UTC)
@@ -154,3 +161,30 @@ def test_fetch_blocked_host_is_a_source_failure(tmp_path: Path) -> None:
     adapter = EspnAdapter(BASE, [SEASON], TOLERANCE)
     with _client(transport) as client, pytest.raises(SourceUnavailableError, match="403"):
         adapter.fetch(client, SnapshotStore(tmp_path))
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(52113, 52113), ("40,000", None), ("31000", 31000), (0, None), (None, None)],
+)
+def test_parse_attendance(raw: object, expected: int | None) -> None:
+    assert parse_attendance(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("EF0107", "#ef0107"), ("#00a650", "#00a650"), ("red", None), (None, None)],
+)
+def test_parse_color(raw: object, expected: str | None) -> None:
+    assert parse_color(raw) == expected
+
+
+def test_attendance_on_home_row_and_colours(adapter: EspnAdapter, tmp_path: Path) -> None:
+    df = adapter.parse(_snapshots(tmp_path, _payload()))
+    first = df[df["espn_event_id"] == 990001].set_index("is_home")
+    assert first.loc[True, "attendance"] == 52113
+    assert pd.isna(first.loc[False, "attendance"])  # the crowd belongs to the home club
+    assert first.loc[True, "team_color"] == "#ef0107"
+    assert pd.isna(first.loc[False, "team_color"])  # invalid colour → missing, not guessed
+    unknown_crowd = df[(df["espn_event_id"] == 990002) & df["is_home"]].iloc[0]
+    assert pd.isna(unknown_crowd["attendance"])  # ESPN's 0 means unknown

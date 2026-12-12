@@ -128,6 +128,16 @@ class DimensionLoader:
         self.session.flush()
         return row.team_id
 
+    def team_colors(self, frame: pd.DataFrame, team_ids: Mapping[str, int]) -> None:
+        """Set each club's primary colour from its newest ESPN row that has one."""
+        known = frame.dropna(subset=["team_color"]).sort_values("kickoff")
+        for name, color in known.groupby("team_name")["team_color"].last().items():
+            team = team_ids.get(str(name))
+            row = self.session.get(DimTeam, team) if team is not None else None
+            if row is not None:
+                row.color = str(color)
+        self.session.flush()
+
     # -- players -----------------------------------------------------------------------
 
     def players(
@@ -545,6 +555,7 @@ class FactLoader:
                     "match_id": match,
                     "team_id": team,
                     "possession": rec.get("possession_share"),
+                    "attendance": _opt_int(rec.get("attendance")),
                     "source": rec["source"],
                     "fetched_at": rec["fetched_at"],
                 }

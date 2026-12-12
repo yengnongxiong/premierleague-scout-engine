@@ -119,6 +119,9 @@ def build_schemas(cfg: ValidationConfig) -> dict[str, pa.DataFrameSchema]:
                 "team_name": pa.Column(str, nullable=False),
                 "possession_share": share,
                 "opp_possession_share": share,
+                "attendance": pa.Column(
+                    float, pa.Check.gt(0), nullable=True, coerce=True, required=False
+                ),
                 **_provenance(),
             },
             unique=["espn_event_id", "team_name"],

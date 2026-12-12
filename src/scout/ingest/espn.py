@@ -10,7 +10,9 @@ does), then one request per match day up to today. Each season is stored as one 
 snapshot of the raw day responses, so builds replay offline.
 
 Parse: one row per team per completed match, with the team's and the opponent's possession
-share in [0, 1]. A missing ``possessionPct`` stays missing and that match stays unadjusted
+share in [0, 1], plus two facts the same responses already carry at no extra request: the
+match attendance (on the home row, the home club's crowd) and each club's primary colour (used
+by the dashboard map). A missing ``possessionPct`` stays missing and that match stays unadjusted
 (CLAUDE.md rule 2); shares must sum to 1 within the configured tolerance. Matching to FPL
 fixtures happens in the warehouse build on season + clubs.
 """
@@ -23,7 +25,7 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, NamedTuple
 
 import pandas as pd
 
@@ -38,6 +40,13 @@ POSSESSION = "possessionPct"
 # so a scoreboard request for that day returns the whole season's calendar.
 CALENDAR_PROBE = "0801"
 _SEASON_RE = re.compile(r"^(\d{4})-(\d{2})$")
+_COLOR_RE = re.compile(r"^[0-9a-fA-F]{6}$")
+
+
+class _Side(NamedTuple):
+    team: str
+    share: float | None
+    color: str | None
 
 
 def snapshot_name(season: str) -> str:
@@ -66,6 +75,23 @@ def parse_possession(value: object) -> float | None:
     if not 0.0 <= number <= 100.0:
         raise DataValidationError(f"espn possession {value!r} is out of range")
     return number / 100.0
+
+
+def parse_attendance(value: object) -> int | None:
+    """Parse ESPN's attendance; ESPN reports 0 when the crowd is unknown, so 0 is missing."""
+    if isinstance(value, bool) or not isinstance(value, int | float | str):
+        return None
+    try:
+        number = int(float(value))
+    except ValueError:
+        return None
+    return number if number > 0 else None
+
+
+def parse_color(value: object) -> str | None:
+    """``"EF0107"`` → ``"#ef0107"``; anything that isn't a 6-digit hex colour is missing."""
+    text = str(value).strip().lstrip("#") if isinstance(value, str) else ""
+    return f"#{text.lower()}" if _COLOR_RE.match(text) else None
 
 
 def _start_year(season: str) -> int:
@@ -164,11 +190,11 @@ class EspnAdapter(SourceAdapter):
                 parsed = self._parse_event(snap, event)
                 if parsed is None:
                     continue
-                event_id, kickoff, sides = parsed
+                event_id, kickoff, attendance, sides = parsed
                 if event_id in seen:
                     continue
                 seen.add(event_id)
-                rows.extend(self._rows(season, snap, event_id, kickoff, sides))
+                rows.extend(self._rows(season, snap, event_id, kickoff, attendance, sides))
         logger.info("espn possession parsed", extra={"season": season, "rows": len(rows)})
         columns = [
             "season_id",
@@ -180,6 +206,8 @@ class EspnAdapter(SourceAdapter):
             "is_home",
             "possession_share",
             "opp_possession_share",
+            "attendance",
+            "team_color",
             "source",
             "fetched_at",
         ]
@@ -187,8 +215,8 @@ class EspnAdapter(SourceAdapter):
 
     def _parse_event(
         self, snap: RawSnapshot, event: object
-    ) -> tuple[int, pd.Timestamp, dict[str, tuple[str, float | None]]] | None:
-        """``(event id, kickoff, side → (team, share))``; ``None`` if not finished."""
+    ) -> tuple[int, pd.Timestamp, int | None, dict[str, _Side]] | None:
+        """``(event id, kickoff, attendance, side → team)``; ``None`` if not finished."""
         if not isinstance(event, Mapping):
             raise _schema_error(snap, "an event is not an object")
         try:
@@ -202,26 +230,27 @@ class EspnAdapter(SourceAdapter):
             raise _schema_error(snap, "event without id, date, status or competitors") from exc
         if not completed:
             return None
-        sides: dict[str, tuple[str, float | None]] = {}
+        sides: dict[str, _Side] = {}
         for competitor in competitors:
             try:
                 side = str(competitor["homeAway"])
                 team = str(competitor["team"]["displayName"])
-            except (KeyError, TypeError) as exc:
+                color = parse_color(competitor["team"].get("color"))
+            except (KeyError, TypeError, AttributeError) as exc:
                 raise _schema_error(snap, f"event {event_id} competitor without team") from exc
             stats = competitor.get("statistics") or []
             value = next(
                 (s.get("displayValue") for s in stats if s.get("name") == POSSESSION), None
             )
-            sides[side] = (team, parse_possession(value))
+            sides[side] = _Side(team, parse_possession(value), color)
         if set(sides) != {"home", "away"}:
             raise _schema_error(snap, f"event {event_id} does not have one home and one away")
-        home, away = sides["home"][1], sides["away"][1]
+        home, away = sides["home"].share, sides["away"].share
         if home is not None and away is not None and abs(home + away - 1.0) > self.tolerance:
             raise DataValidationError(f"espn event {event_id} possession sums to {home + away:.3f}")
         if kickoff.tzinfo is None:
             kickoff = kickoff.tz_localize(UTC)
-        return event_id, kickoff, sides
+        return event_id, kickoff, parse_attendance(competition.get("attendance")), sides
 
     @staticmethod
     def _rows(
@@ -229,12 +258,13 @@ class EspnAdapter(SourceAdapter):
         snap: RawSnapshot,
         event_id: int,
         kickoff: pd.Timestamp,
-        sides: Mapping[str, tuple[str, float | None]],
+        attendance: int | None,
+        sides: Mapping[str, _Side],
     ) -> list[dict[str, object]]:
         out: list[dict[str, object]] = []
         for side, other in (("home", "away"), ("away", "home")):
-            team, share = sides[side]
-            opponent, opp_share = sides[other]
+            team, share, color = sides[side]
+            opponent, opp_share, _ = sides[other]
             out.append(
                 {
                     "season_id": season,
@@ -246,6 +276,9 @@ class EspnAdapter(SourceAdapter):
                     "is_home": side == "home",
                     "possession_share": share,
                     "opp_possession_share": opp_share,
+                    # A crowd belongs to the home club's stadium.
+                    "attendance": attendance if side == "home" else None,
+                    "team_color": color,
                     "source": SOURCE,
                     "fetched_at": snap.fetched_at,
                 }

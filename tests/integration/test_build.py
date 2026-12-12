@@ -13,6 +13,7 @@ from scout.db.models import (
     Base,
     DimMatch,
     DimPlayer,
+    DimTeam,
     EntityMapReview,
     FactMarketValue,
     FactPlayerMatch,
@@ -97,6 +98,8 @@ def test_end_to_end_build_from_fixtures(tmp_path: Path) -> None:
     assert _count(settings, FactPlayerMatch, source="vaastav") == 2
     assert _count(settings, FactTeamMatch, source="understat") == 4
     assert _count(settings, FactTeamMatch, source="espn") == 4
+    assert _count(settings, FactTeamMatch, attendance=52113) == 1  # home row only
+    assert _count(settings, DimTeam, color="#ef0107") == 1
     assert _count(settings, FactMarketValue, source="transfermarkt") == 2
     assert report.review_count == _count(settings, EntityMapReview)
 
