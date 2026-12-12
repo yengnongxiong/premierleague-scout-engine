@@ -18,6 +18,7 @@ from scout.db.models import (
     FactMarketValue,
     FactPlayerMatch,
     FactTeamMatch,
+    TeamVenue,
 )
 from scout.db.session import make_engine, make_session_factory
 from scout.errors import DataValidationError, SourceUnavailableError
@@ -58,6 +59,7 @@ def _seed(data_dir: Path, *, corrupt_xg: bool = False) -> None:
         espn_name("2025-26"),
         (FIX / f"espn/synthetic_{espn_name('2025-26')}").read_bytes(),
     )
+    store.write("wikidata", "venues.json", (FIX / "wikidata/synthetic_venues.json").read_bytes())
     for name, fixture in (
         (club_search_name("Synthetic Rovers"), "club_search"),
         (club_players_name("99001"), "club_players"),
@@ -87,7 +89,7 @@ def test_end_to_end_build_from_fixtures(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     _seed(settings.data_dir)
     report = build_warehouse(settings, CONFIG)
-    assert report.sources == ["fpl", "vaastav", "understat", "espn", "transfermarkt"]
+    assert report.sources == ["fpl", "vaastav", "understat", "espn", "wikidata", "transfermarkt"]
     assert report.validation.ok
     assert "understat: 100.0% of FPL minutes mapped" in report.coverage
     assert _count(settings, DimPlayer) == 3
@@ -100,6 +102,8 @@ def test_end_to_end_build_from_fixtures(tmp_path: Path) -> None:
     assert _count(settings, FactTeamMatch, source="espn") == 4
     assert _count(settings, FactTeamMatch, attendance=52113) == 1  # home row only
     assert _count(settings, DimTeam, color="#ef0107") == 1
+    assert _count(settings, TeamVenue) == 2  # the two FPL clubs; Old Opponents isn't one
+    assert _count(settings, TeamVenue, stadium="New Ground") == 1
     assert _count(settings, FactMarketValue, source="transfermarkt") == 2
     assert report.review_count == _count(settings, EntityMapReview)
 

@@ -126,6 +126,17 @@ def build_schemas(cfg: ValidationConfig) -> dict[str, pa.DataFrameSchema]:
             },
             unique=["espn_event_id", "team_name"],
         ),
+        "wikidata_venue": pa.DataFrameSchema(
+            {
+                "team_name": pa.Column(str, nullable=False),
+                "stadium": pa.Column(str, nullable=False),
+                "lat": pa.Column(float, pa.Check.in_range(-90, 90), nullable=False),
+                "lon": pa.Column(float, pa.Check.in_range(-180, 180), nullable=False),
+                "capacity": pa.Column(float, pa.Check.gt(0), nullable=True, coerce=True),
+                **_provenance(),
+            },
+            unique=["team_name"],
+        ),
         "tm_market_value": pa.DataFrameSchema(
             {
                 "tm_player_id": pa.Column(str, nullable=False),

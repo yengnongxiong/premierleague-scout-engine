@@ -22,8 +22,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 PositionGroup = Literal["GK", "CB", "FB", "DM", "CM", "AM", "W", "ST"]
 Source = Literal[
-    "fpl", "understat", "espn", "transfermarkt", "transfermarkt_datasets", "vaastav", "statsbomb"
-]
+    "fpl", "understat", "espn", "transfermarkt", "transfermarkt_datasets", "vaastav", "statsbomb",
+    "wikidata", "clubelo",
+]  # fmt: skip
 
 # Numeric fact_team_match columns a team KPI can be built from (PRD §11).
 TeamMatchColumn = Literal[
@@ -110,6 +111,7 @@ class IngestConfig(_Strict):
     statsbomb_competition_id: int = 2
     statsbomb_season_id: int = 27
     statsbomb_max_matches: int = Field(default=10, ge=1)
+    wikidata_league_ids: list[str] = Field(default_factory=list)
     user_agent: str = Field(min_length=1)
     cache_ttl_hours: float = Field(gt=0.0)
     max_retries: int = Field(ge=0)

@@ -29,6 +29,7 @@ from scout.ingest.transfermarkt import (
     normalise_name,
 )
 from scout.ingest.understat import UnderstatAdapter
+from scout.ingest.wikidata import WikidataVenueAdapter, venue_overrides
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ ALL_SOURCES = (
     "transfermarkt",
     "transfermarkt_datasets",
     "statsbomb",
+    "wikidata",
 )
 
 ReaderFactory = Callable[[str], Any]
@@ -122,6 +124,11 @@ def build_adapter(
             ingest.statsbomb_competition_id,
             ingest.statsbomb_season_id,
             ingest.statsbomb_max_matches,
+        )
+    if source == "wikidata":
+        overrides = venue_overrides(store.root.parent / "overrides")
+        return WikidataVenueAdapter(
+            _base_url(config, "wikidata"), ingest.wikidata_league_ids, overrides
         )
     if source == "transfermarkt_datasets":
         return TransfermarktDatasetsAdapter(

@@ -53,6 +53,8 @@ ingest:
     # ESPN's public scoreboard JSON: team possession per match (ADR-0002).
     espn: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/"
     statsbomb: "https://raw.githubusercontent.com/statsbomb/open-data/master/data/"
+    # Wikidata SPARQL endpoint: club home stadiums and their coordinates (map, ADR-0003).
+    wikidata: "https://query.wikidata.org/sparql"
     vaastav: "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data/"
   # ESPN possession shares of a match must sum to 1 within this tolerance (ADR-0002).
   possession_sum_tolerance: 0.02
@@ -63,6 +65,9 @@ ingest:
   statsbomb_competition_id: 2
   statsbomb_season_id: 27
   statsbomb_max_matches: 10
+  # Wikidata leagues whose clubs' stadiums are fetched: Premier League and Championship, so a
+  # promoted club is found even before Wikidata updates its league.
+  wikidata_league_ids: [Q9448, Q19510]
   # Past seasons pulled from the vaastav archive, counted back from the current season.
   history_seasons_back: 3
   user_agent: "pl-scout-engine/0.1 (personal, non-commercial research project)"
@@ -89,6 +94,7 @@ ingest:
     transfermarkt_datasets: 0.5
     vaastav: 1.0
     statsbomb: 1.0
+    wikidata: 0.5
 
 entity_resolution:
   # Name similarity (0-100) needed to accept a cross-source match within a club block.
@@ -117,6 +123,8 @@ doctor:
     understat: 48
     espn: 72
     transfermarkt: 168
+    # Stadiums rarely change; refresh fortnightly.
+    wikidata: 336
 
 validation:
   # Upper bound for minutes in one match (90 + generous stoppage time).

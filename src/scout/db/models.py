@@ -163,6 +163,21 @@ class FactTeamMatch(Base):
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class TeamVenue(Base):
+    """A club's home stadium with coordinates and capacity (Wikidata; map, ADR-0003)."""
+
+    __tablename__ = "team_venue"
+
+    team_id: Mapped[int] = mapped_column(ForeignKey("dim_team.team_id"), primary_key=True)
+    stadium: Mapped[str] = mapped_column(String(150))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    capacity: Mapped[int | None] = mapped_column(Integer)
+    wikidata_venue_id: Mapped[str] = mapped_column(String(20))
+    source: Mapped[str] = mapped_column(String(30))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class FactMarketValue(Base):
     """A Transfermarkt estimated market value with Transfermarkt's own as-of date."""
 

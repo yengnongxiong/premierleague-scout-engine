@@ -10,8 +10,8 @@ Current milestone: M10 v1.1 "Map & more data" (owner request 2026-12-12; M0-M9 a
 ## Task queue (current milestone)
 ### M10 v1.1 Map & more data
 - [x] M10-01 ESPN: parse match attendance and club colours from the scoreboards already downloaded (no new requests) — migration 0007, contract tests
-- [ ] M10-02 Wikidata adapter: stadium name, coordinates and capacity per club (one SPARQL request) → `team_venue` with source + fetched_at — contract + schema-changed tests
-- [ ] M10-03 ClubElo adapter: club Elo ratings by date (today + each training season's end) → `fact_team_elo` — contract tests
+- [x] M10-02 Wikidata adapter: stadium name, coordinates and capacity per club (one SPARQL request) → `team_venue` with source + fetched_at — contract + schema-changed tests
+- [ ] M10-03 ~~ClubElo adapter~~ parked: api.clubelo.com timed out from the owner's network on 2026-12-12 (noted once, not retried). The map's strength lens uses the league table and xG difference instead.
 - [ ] M10-04 `GET /league/map`: one entry per current club (stadium, colour, Elo, attendance, table, team KPIs, squad value, top need) + OpenAPI + TS types
 - [ ] M10-05 Web: Civilization-style UK hex map as the home page (stadium "cities", club territories, lenses, club panel); diagnosis moves to /clubs — tested in loading/empty/error/success
 - [ ] M10-06 Engine: club Elo as a value-model feature; re-evaluate on the held-out season and publish in EVALUATION.md
@@ -167,6 +167,7 @@ The first run against live data (every earlier session used synthetic fixtures i
 - Players still unlinked to Understat after the matching fix (e.g. "Mathis Cherki" / Rayan Cherki, "Valentino" / Tino Livramento, "Yeremi" / Yéremy Pino) can be added to `data/overrides/player_overrides.csv` if you confirm they are the same people. Default: left in review rather than guessed.
 
 ## Decisions log (minor)
+- 2026-12-12: Stadium coordinates come from Wikidata (CC0, one SPARQL request) with a committed `data/overrides/venue_overrides.csv` for clubs Wikidata hasn't updated (Brentford still listed at Griffin Park). The query has no "instance of" filter: Chelsea's item is typed differently, and non-club items never match an FPL club name.
 - 2026-10-11: Presentation pass (owner request): README screenshots now come from the live dashboard (owner's choice; every number on them shows its source and as-of date), superseding the 2026-10-06 synthetic-screenshot decision. `npm run screenshots -- --live` takes `SCOUT_SCREENSHOT_TEAM`, captures page tops instead of full pages, and photographs single cards (Moneyball chart, scouting report).
 - 2026-10-11: MIT license added for the code (owner's choice; pyproject already declared MIT). Scraped data stays personal, non-commercial and uncommitted.
 - 2026-10-11: Released 1.0.0 (tag `v1.0.0`, GitHub release) after CI passed on the version bump. `uv.lock` was edited only on the project's version line, because the local uv re-renders platform markers differently from the CI uv.

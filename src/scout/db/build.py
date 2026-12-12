@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -36,6 +36,7 @@ from scout.ingest.transfermarkt import (
     load_market_value_overrides,
 )
 from scout.ingest.understat import UnderstatAdapter
+from scout.ingest.wikidata import WikidataVenueAdapter, venue_overrides
 from scout.transform.entity_resolution import (
     SourceRecord,
     fpl_anchors,
@@ -63,6 +64,15 @@ class BuildReport:
     review_count: int = 0
     written: dict[str, int] = field(default_factory=dict)
     skipped: dict[str, int] = field(default_factory=dict)
+
+
+def _team_ids(clubs: Mapping[str, int | None], team_by_code: Mapping[int, int]) -> dict[str, int]:
+    """Source club spelling → warehouse team id, for clubs that map to an FPL code."""
+    return {
+        name: team_by_code[code]
+        for name, code in clubs.items()
+        if code is not None and code in team_by_code
+    }
 
 
 def seasons_in(snapshots: Sequence[RawSnapshot]) -> list[str]:
@@ -118,6 +128,14 @@ def build_warehouse(
         frames["espn_possession"] = possession
         report.sources.append("espn")
 
+    wd_snaps = store.latest_all("wikidata")
+    venues: pd.DataFrame | None = None
+    if wd_snaps:
+        overrides = venue_overrides(settings.data_dir / "overrides")
+        venues = WikidataVenueAdapter("", [], overrides).parse(wd_snaps)
+        frames["wikidata_venue"] = venues
+        report.sources.append("wikidata")
+
     tm_frames: list[pd.DataFrame] = []
     tm_snaps = store.latest_all("transfermarkt")
     tm_live = TransfermarktAdapter("", {}).parse(tm_snaps) if tm_snaps else None
@@ -158,6 +176,8 @@ def build_warehouse(
         source_clubs |= {str(c) for c in tm_for_er["tm_club_name"].dropna()}
     if possession is not None:
         source_clubs |= set(possession["team_name"])
+    if venues is not None:
+        source_clubs |= set(venues["team_name"])
     clubs = map_clubs(source_clubs, fpl_teams, config.team_aliases.aliases)
     anchors = fpl_anchors(players, fpl_pm)
     records: list[SourceRecord] = []
@@ -218,15 +238,14 @@ def build_warehouse(
             facts.team_match_understat(us_tm, game_ids, understat_teams)
             facts.snapshots(us_snaps, "ok", len(us_pm))
         if possession is not None:
-            name_to_team = {
-                name: team_by_code[code]
-                for name, code in clubs.items()
-                if code is not None and code in team_by_code
-            }
+            name_to_team = _team_ids(clubs, team_by_code)
             event_ids = dims.matches_from_espn(possession, name_to_team)
             facts.team_possession_espn(possession, event_ids, name_to_team)
             dims.team_colors(possession, name_to_team)
             facts.snapshots(espn_snaps, "ok", len(possession))
+        if venues is not None:
+            facts.team_venues(venues, _team_ids(clubs, team_by_code))
+            facts.snapshots(wd_snaps, "ok", len(venues))
         tm_players = _source_ids(mapping, "transfermarkt_id", player_ids, str)
         values = [f for f in (tm_live, tm_history) if f is not None and not f.empty]
         overrides_file = overrides_dir / "market_value_overrides.csv"

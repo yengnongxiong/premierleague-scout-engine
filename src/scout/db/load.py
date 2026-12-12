@@ -33,6 +33,7 @@ from scout.db.models import (
     FactTeamMatch,
     PlayerSeasonFeature,
     SourceSnapshot,
+    TeamVenue,
 )
 from scout.ingest.base import RawSnapshot
 from scout.transform.entity_resolution import ReviewItem
@@ -561,6 +562,30 @@ class FactLoader:
                 }
             )
         self._replace(FactTeamMatch, "espn", rows)
+
+    def team_venues(self, frame: pd.DataFrame, team_ids: Mapping[str, int]) -> None:
+        """Wikidata stadiums; clubs outside the warehouse (most Championship sides) are skipped."""
+        self.session.execute(delete(TeamVenue))
+        written = 0
+        for rec in frame.to_dict(orient="records"):
+            team = team_ids.get(str(rec["team_name"]))
+            if team is None:
+                continue
+            self.session.add(
+                TeamVenue(
+                    team_id=team,
+                    stadium=str(rec["stadium"]),
+                    lat=float(rec["lat"]),
+                    lon=float(rec["lon"]),
+                    capacity=_opt_int(rec.get("capacity")),
+                    wikidata_venue_id=str(rec["wikidata_venue_id"]),
+                    source=str(rec["source"]),
+                    fetched_at=rec["fetched_at"],
+                )
+            )
+            written += 1
+        self.stats.written["team_venue"] = written
+        self.session.flush()
 
     def market_values(self, frame: pd.DataFrame, player_ids: Mapping[str, int]) -> None:
         """Market values from one source (live, datasets snapshot or override)."""

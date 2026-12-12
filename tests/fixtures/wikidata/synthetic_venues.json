@@ -1,0 +1,181 @@
+{
+  "head": {
+    "vars": [
+      "club",
+      "clubLabel",
+      "venue",
+      "venueLabel",
+      "coord",
+      "capacity",
+      "rank"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "venue": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q910001"
+        },
+        "venueLabel": {
+          "type": "literal",
+          "value": "Rovers Park"
+        },
+        "coord": {
+          "type": "literal",
+          "value": "Point(-2.29 53.46)"
+        },
+        "rank": {
+          "type": "uri",
+          "value": "http://wikiba.se/ontology#NormalRank"
+        },
+        "club": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900001"
+        },
+        "clubLabel": {
+          "type": "literal",
+          "value": "Synthetic Rovers F.C."
+        },
+        "capacity": {
+          "type": "literal",
+          "value": "70000"
+        }
+      },
+      {
+        "venue": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q910001"
+        },
+        "venueLabel": {
+          "type": "literal",
+          "value": "Rovers Park"
+        },
+        "coord": {
+          "type": "literal",
+          "value": "Point(-2.29 53.46)"
+        },
+        "rank": {
+          "type": "uri",
+          "value": "http://wikiba.se/ontology#NormalRank"
+        },
+        "club": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900001"
+        },
+        "clubLabel": {
+          "type": "literal",
+          "value": "Synthetic Rovers F.C."
+        },
+        "capacity": {
+          "type": "literal",
+          "value": "74000"
+        }
+      },
+      {
+        "venue": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q910002"
+        },
+        "venueLabel": {
+          "type": "literal",
+          "value": "Old Ground"
+        },
+        "coord": {
+          "type": "literal",
+          "value": "Point(-0.3 51.49)"
+        },
+        "rank": {
+          "type": "uri",
+          "value": "http://wikiba.se/ontology#NormalRank"
+        },
+        "club": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900002"
+        },
+        "clubLabel": {
+          "type": "literal",
+          "value": "AFC Fixture Town"
+        },
+        "capacity": {
+          "type": "literal",
+          "value": "12000"
+        }
+      },
+      {
+        "venue": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q910003"
+        },
+        "venueLabel": {
+          "type": "literal",
+          "value": "New Ground"
+        },
+        "coord": {
+          "type": "literal",
+          "value": "Point(-0.29 51.5)"
+        },
+        "rank": {
+          "type": "uri",
+          "value": "http://wikiba.se/ontology#PreferredRank"
+        },
+        "club": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900002"
+        },
+        "clubLabel": {
+          "type": "literal",
+          "value": "AFC Fixture Town"
+        }
+      },
+      {
+        "venue": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q910004"
+        },
+        "venueLabel": {
+          "type": "literal",
+          "value": "Opponents Lane"
+        },
+        "coord": {
+          "type": "literal",
+          "value": "Point(-1.62 54.97)"
+        },
+        "rank": {
+          "type": "uri",
+          "value": "http://wikiba.se/ontology#NormalRank"
+        },
+        "club": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q900003"
+        },
+        "clubLabel": {
+          "type": "literal",
+          "value": "Old Opponents A.F.C."
+        },
+        "capacity": {
+          "type": "literal",
+          "value": "30000"
+        }
+      },
+      {
+        "venue": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q910005"
+        },
+        "venueLabel": {
+          "type": "literal",
+          "value": "Override Arena"
+        },
+        "coord": {
+          "type": "literal",
+          "value": "Point(-1.0 52.0)"
+        },
+        "capacity": {
+          "type": "literal",
+          "value": "20000"
+        }
+      }
+    ]
+  }
+}
