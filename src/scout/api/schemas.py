@@ -132,6 +132,94 @@ class TeamOut(_Out):
     aliases: list[str]
 
 
+class VenueOut(_Out):
+    """A club's home stadium (Wikidata)."""
+
+    stadium: str
+    lat: float
+    lon: float
+    capacity: int | None
+    source: str
+    as_of: str | None
+
+
+class TableRowOut(_Out):
+    """League table position from scored matches (FPL results, as of the last kickoff)."""
+
+    position: int
+    played: int
+    points: int
+    goals_for: int
+    goals_against: int
+    goal_difference: int
+    source: str
+    as_of: str | None
+
+
+class CrowdOut(_Out):
+    """Average home attendance this season (ESPN)."""
+
+    average: float
+    matches: int
+    source: str
+    as_of: str | None
+
+
+class MapKpiOut(_Out):
+    """A team KPI with its league percentile (0-100, higher always better)."""
+
+    kpi: str
+    label: str
+    value: float
+    percentile: float
+    n_peers: int
+    higher_is_better: bool
+    matches: int
+    source: str
+    as_of: str | None
+
+
+class SquadValueOut(_Out):
+    """Summed Transfermarkt estimated market value of the players used this season."""
+
+    total_eur: int
+    players_valued: int
+    players: int
+    stale_players: int
+    oldest_tm_date: str | None
+    sources: list[str]
+
+
+class TopNeedOut(_Out):
+    """The club's highest-ranked position-group need."""
+
+    need_id: str
+    position_group: str
+    severity: float
+
+
+class ClubMapOut(_Out):
+    """One club on the league map; any fact without data is null."""
+
+    team_id: int
+    name: str
+    short_name: str | None
+    color: str | None
+    venue: VenueOut | None
+    table: TableRowOut | None
+    crowd: CrowdOut | None
+    kpis: list[MapKpiOut]
+    squad_value: SquadValueOut | None
+    top_need: TopNeedOut | None
+
+
+class LeagueMapResponse(_Out):
+    """Every current club for the dashboard map (ADR-0003)."""
+
+    current_season: str
+    clubs: list[ClubMapOut]
+
+
 class TeamSearchHit(_Out):
     """A club search result and how it matched (US-01)."""
 

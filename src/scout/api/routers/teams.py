@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -13,12 +14,14 @@ from scout.api.errors import ERROR_RESPONSES
 from scout.api.schemas import (
     BenchmarkName,
     CandidateOut,
+    ClubMapOut,
     DeficitOut,
     DiagnosisResponse,
     EvidenceOut,
     FitOut,
     IncumbentOut,
     KpiGapOut,
+    LeagueMapResponse,
     MarketValueOut,
     NeedOut,
     RiskOut,
@@ -34,6 +37,7 @@ from scout.api.shared import group_caveat, implied_values, kpi_label, player_nam
 from scout.db.models import DimTeam
 from scout.db.session import make_session_factory
 from scout.engines.diagnosis import Diagnosis, Evidence, diagnose
+from scout.engines.league_map import league_map
 from scout.engines.recommend import Candidate, Filters, Shortlist, recommend
 from scout.engines.search import SearchIndex
 from scout.errors import ConfigError, InvalidRequestError, NotFoundError
@@ -72,6 +76,25 @@ def _teams(state: ApiState) -> list[TeamOut]:
 def list_teams(state: State) -> list[TeamOut]:
     """Clubs in the current season, alphabetically."""
     return _teams(state)
+
+
+@router.get("/map", response_model=LeagueMapResponse)
+def league_map_view(state: State) -> LeagueMapResponse:
+    """Every current club for the dashboard's UK map (ADR-0003).
+
+    Stadium, colour, table, home crowds, team KPIs, squad value and top need, each with its
+    source and as-of date.
+    """
+    season = state.season()
+
+    def compute() -> LeagueMapResponse:
+        clubs = league_map(state.engine, state.config, season)
+        return LeagueMapResponse(
+            current_season=season.current,
+            clubs=[ClubMapOut.model_validate(asdict(c)) for c in clubs],
+        )
+
+    return state.cached(("league_map",), compute)
 
 
 @router.get("/search", response_model=list[TeamSearchHit])

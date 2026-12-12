@@ -572,6 +572,112 @@
         "title": "ClubBacktestOut",
         "type": "object"
       },
+      "ClubMapOut": {
+        "description": "One club on the league map; any fact without data is null.",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "crowd": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrowdOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kpis": {
+            "items": {
+              "$ref": "#/components/schemas/MapKpiOut"
+            },
+            "title": "Kpis",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Name"
+          },
+          "squad_value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SquadValueOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableRowOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          },
+          "top_need": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopNeedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "venue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VenueOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "team_id",
+          "name",
+          "short_name",
+          "color",
+          "venue",
+          "table",
+          "crowd",
+          "kpis",
+          "squad_value",
+          "top_need"
+        ],
+        "title": "ClubMapOut",
+        "type": "object"
+      },
       "ComparableFact": {
         "description": "A similar player in the same position group (PRD \u00a78.10 step 2).",
         "properties": {
@@ -791,6 +897,42 @@
           "delta"
         ],
         "title": "CompareRow",
+        "type": "object"
+      },
+      "CrowdOut": {
+        "description": "Average home attendance this season (ESPN).",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "average": {
+            "title": "Average",
+            "type": "number"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "average",
+          "matches",
+          "source",
+          "as_of"
+        ],
+        "title": "CrowdOut",
         "type": "object"
       },
       "DeficitOut": {
@@ -1910,6 +2052,89 @@
         "title": "KpiGapOut",
         "type": "object"
       },
+      "LeagueMapResponse": {
+        "description": "Every current club for the dashboard map (ADR-0003).",
+        "properties": {
+          "clubs": {
+            "items": {
+              "$ref": "#/components/schemas/ClubMapOut"
+            },
+            "title": "Clubs",
+            "type": "array"
+          },
+          "current_season": {
+            "title": "Current Season",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_season",
+          "clubs"
+        ],
+        "title": "LeagueMapResponse",
+        "type": "object"
+      },
+      "MapKpiOut": {
+        "description": "A team KPI with its league percentile (0-100, higher always better).",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "higher_is_better": {
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "kpi": {
+            "title": "Kpi",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "n_peers": {
+            "title": "N Peers",
+            "type": "integer"
+          },
+          "percentile": {
+            "title": "Percentile",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kpi",
+          "label",
+          "value",
+          "percentile",
+          "n_peers",
+          "higher_is_better",
+          "matches",
+          "source",
+          "as_of"
+        ],
+        "title": "MapKpiOut",
+        "type": "object"
+      },
       "MarketValueFact": {
         "description": "A Transfermarkt estimated market value with Transfermarkt's own as-of date.",
         "properties": {
@@ -2877,6 +3102,111 @@
         "title": "SourceFreshnessOut",
         "type": "object"
       },
+      "SquadValueOut": {
+        "description": "Summed Transfermarkt estimated market value of the players used this season.",
+        "properties": {
+          "oldest_tm_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Tm Date"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "players_valued": {
+            "title": "Players Valued",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "stale_players": {
+            "title": "Stale Players",
+            "type": "integer"
+          },
+          "total_eur": {
+            "title": "Total Eur",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_eur",
+          "players_valued",
+          "players",
+          "stale_players",
+          "oldest_tm_date",
+          "sources"
+        ],
+        "title": "SquadValueOut",
+        "type": "object"
+      },
+      "TableRowOut": {
+        "description": "League table position from scored matches (FPL results, as of the last kickoff).",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "goal_difference": {
+            "title": "Goal Difference",
+            "type": "integer"
+          },
+          "goals_against": {
+            "title": "Goals Against",
+            "type": "integer"
+          },
+          "goals_for": {
+            "title": "Goals For",
+            "type": "integer"
+          },
+          "played": {
+            "title": "Played",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "played",
+          "points",
+          "goals_for",
+          "goals_against",
+          "goal_difference",
+          "source",
+          "as_of"
+        ],
+        "title": "TableRowOut",
+        "type": "object"
+      },
       "TeamKpiDefinitionOut": {
         "description": "One team KPI and the position groups a shortfall maps to.",
         "properties": {
@@ -3099,6 +3429,83 @@
           "score"
         ],
         "title": "TeamSearchHit",
+        "type": "object"
+      },
+      "TopNeedOut": {
+        "description": "The club's highest-ranked position-group need.",
+        "properties": {
+          "need_id": {
+            "title": "Need Id",
+            "type": "string"
+          },
+          "position_group": {
+            "title": "Position Group",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "number"
+          }
+        },
+        "required": [
+          "need_id",
+          "position_group",
+          "severity"
+        ],
+        "title": "TopNeedOut",
+        "type": "object"
+      },
+      "VenueOut": {
+        "description": "A club's home stadium (Wikidata).",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stadium": {
+            "title": "Stadium",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stadium",
+          "lat",
+          "lon",
+          "capacity",
+          "source",
+          "as_of"
+        ],
+        "title": "VenueOut",
         "type": "object"
       },
       "WeakLinkOut": {
@@ -4246,6 +4653,68 @@
           }
         },
         "summary": "List Teams",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/teams/map": {
+      "get": {
+        "description": "Every current club for the dashboard's UK map (ADR-0003).\n\nStadium, colour, table, home crowds, team KPIs, squad value and top need, each with its\nsource and as-of date.",
+        "operationId": "league_map_view_teams_map_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueMapResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown club, player or need."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request parameters."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The warehouse has not been built yet."
+          }
+        },
+        "summary": "League Map View",
         "tags": [
           "teams"
         ]

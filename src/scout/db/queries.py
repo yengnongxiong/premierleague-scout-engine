@@ -89,6 +89,11 @@ def standings(engine: Engine, season_id: str) -> pd.DataFrame:
     return run_sql(engine, "standings", {"season_id": season_id})
 
 
+def home_attendance(engine: Engine) -> pd.DataFrame:
+    """Average current-season home crowd per club (``home_attendance.sql``)."""
+    return run_sql(engine, "home_attendance")
+
+
 def club_players(engine: Engine) -> pd.DataFrame:
     """Current-season club x player minutes with position, DOB and contract."""
     return _as_dates(run_sql(engine, "club_players"), ("birth_date", "contract_expiry"))

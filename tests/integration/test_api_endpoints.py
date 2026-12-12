@@ -50,6 +50,22 @@ def test_health_reports_the_build(client: TestClient) -> None:
     assert body["status"] == "ok" and body["warehouse_version"] is not None
 
 
+def test_league_map_has_receipts_and_nulls(client: TestClient) -> None:
+    body = client.get("/teams/map").json()
+    clubs = {c["name"]: c for c in body["clubs"]}
+    assert {"Synthetic Rovers", "Fixture Town"} <= set(clubs)
+    rovers = clubs["Synthetic Rovers"]
+    assert rovers["color"] == "#ef0107"
+    assert rovers["venue"]["stadium"] == "Rovers Park" and rovers["venue"]["source"] == "wikidata"
+    assert rovers["venue"]["as_of"] is not None
+    assert rovers["table"]["source"] == "fpl" and rovers["table"]["position"] >= 1
+    for kpi in rovers["kpis"]:
+        assert 0 <= kpi["percentile"] <= 100 and kpi["source"] and kpi["n_peers"] >= 1
+    # Facts with no data are null, never zero (CLAUDE.md rule 2).
+    assert clubs["Fixture Town"]["crowd"] is None
+    assert body["current_season"]
+
+
 def test_teams_and_search(client: TestClient) -> None:
     teams = client.get("/teams").json()
     assert [t["name"] for t in teams] == sorted(t["name"] for t in teams)

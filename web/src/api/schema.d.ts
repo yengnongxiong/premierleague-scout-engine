@@ -267,6 +267,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/teams/map": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * League Map View
+     * @description Every current club for the dashboard's UK map (ADR-0003).
+     *
+     *     Stadium, colour, table, home crowds, team KPIs, squad value and top need, each with its
+     *     source and as-of date.
+     */
+    get: operations["league_map_view_teams_map_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/teams/search": {
     parameters: {
       query?: never;
@@ -542,6 +565,27 @@ export interface components {
       team_name: string;
     };
     /**
+     * ClubMapOut
+     * @description One club on the league map; any fact without data is null.
+     */
+    ClubMapOut: {
+      /** Color */
+      color: string | null;
+      crowd: components["schemas"]["CrowdOut"] | null;
+      /** Kpis */
+      kpis: components["schemas"]["MapKpiOut"][];
+      /** Name */
+      name: string;
+      /** Short Name */
+      short_name: string | null;
+      squad_value: components["schemas"]["SquadValueOut"] | null;
+      table: components["schemas"]["TableRowOut"] | null;
+      /** Team Id */
+      team_id: number;
+      top_need: components["schemas"]["TopNeedOut"] | null;
+      venue: components["schemas"]["VenueOut"] | null;
+    };
+    /**
      * ComparableFact
      * @description A similar player in the same position group (PRD §8.10 step 2).
      */
@@ -620,6 +664,20 @@ export interface components {
       kpi: string;
       /** Label */
       label: string;
+    };
+    /**
+     * CrowdOut
+     * @description Average home attendance this season (ESPN).
+     */
+    CrowdOut: {
+      /** As Of */
+      as_of: string | null;
+      /** Average */
+      average: number;
+      /** Matches */
+      matches: number;
+      /** Source */
+      source: string;
     };
     /**
      * DeficitOut
@@ -1037,6 +1095,40 @@ export interface components {
       weight: number;
     };
     /**
+     * LeagueMapResponse
+     * @description Every current club for the dashboard map (ADR-0003).
+     */
+    LeagueMapResponse: {
+      /** Clubs */
+      clubs: components["schemas"]["ClubMapOut"][];
+      /** Current Season */
+      current_season: string;
+    };
+    /**
+     * MapKpiOut
+     * @description A team KPI with its league percentile (0-100, higher always better).
+     */
+    MapKpiOut: {
+      /** As Of */
+      as_of: string | null;
+      /** Higher Is Better */
+      higher_is_better: boolean;
+      /** Kpi */
+      kpi: string;
+      /** Label */
+      label: string;
+      /** Matches */
+      matches: number;
+      /** N Peers */
+      n_peers: number;
+      /** Percentile */
+      percentile: number;
+      /** Source */
+      source: string;
+      /** Value */
+      value: number;
+    };
+    /**
      * MarketValueFact
      * @description A Transfermarkt estimated market value with Transfermarkt's own as-of date.
      */
@@ -1429,6 +1521,46 @@ export interface components {
       stale: boolean;
     };
     /**
+     * SquadValueOut
+     * @description Summed Transfermarkt estimated market value of the players used this season.
+     */
+    SquadValueOut: {
+      /** Oldest Tm Date */
+      oldest_tm_date: string | null;
+      /** Players */
+      players: number;
+      /** Players Valued */
+      players_valued: number;
+      /** Sources */
+      sources: string[];
+      /** Stale Players */
+      stale_players: number;
+      /** Total Eur */
+      total_eur: number;
+    };
+    /**
+     * TableRowOut
+     * @description League table position from scored matches (FPL results, as of the last kickoff).
+     */
+    TableRowOut: {
+      /** As Of */
+      as_of: string | null;
+      /** Goal Difference */
+      goal_difference: number;
+      /** Goals Against */
+      goals_against: number;
+      /** Goals For */
+      goals_for: number;
+      /** Played */
+      played: number;
+      /** Points */
+      points: number;
+      /** Position */
+      position: number;
+      /** Source */
+      source: string;
+    };
+    /**
      * TeamKpiDefinitionOut
      * @description One team KPI and the position groups a shortfall maps to.
      */
@@ -1523,6 +1655,36 @@ export interface components {
       score: number;
       /** Team Id */
       team_id: number;
+    };
+    /**
+     * TopNeedOut
+     * @description The club's highest-ranked position-group need.
+     */
+    TopNeedOut: {
+      /** Need Id */
+      need_id: string;
+      /** Position Group */
+      position_group: string;
+      /** Severity */
+      severity: number;
+    };
+    /**
+     * VenueOut
+     * @description A club's home stadium (Wikidata).
+     */
+    VenueOut: {
+      /** As Of */
+      as_of: string | null;
+      /** Capacity */
+      capacity: number | null;
+      /** Lat */
+      lat: number;
+      /** Lon */
+      lon: number;
+      /** Source */
+      source: string;
+      /** Stadium */
+      stadium: string;
     };
     /**
      * WeakLinkOut
@@ -2251,6 +2413,62 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TeamOut"][];
+        };
+      };
+      /** @description Unknown club, player or need. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Invalid request parameters. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The warehouse has not been built yet. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  league_map_view_teams_map_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeagueMapResponse"];
         };
       };
       /** @description Unknown club, player or need. */
