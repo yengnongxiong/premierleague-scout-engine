@@ -5,12 +5,13 @@
 | | |
 |---|---|
 | Owner | Yengnong Xiong |
-| Status | **Shipped** (product v1.0, October 2026) · PRD v1.3 |
-| Last updated | 2026-10-11 |
+| Status | **Shipped** (product v1.1, December 2026) · PRD v1.4 |
+| Last updated | 2026-12-12 |
 | Build agent | Claude Code (see `CLAUDE.md`) |
 | Deployment | Local only (not publicly deployed) |
 
 **Changelog**
+- v1.4 (2026-12-12): v1.1 "Map & more data" (ADR-0003). The home page is a Civilization-style hex map of Britain with each club at its stadium, metric lenses and a club view; club diagnosis moves to `/clubs`. New free data: stadium locations and capacities (Wikidata), match attendance and club colours (ESPN scoreboards already fetched). FPL per-match data now comes from `event/{gw}/live` (one request per gameweek). ClubElo was tried and parked (unreachable).
 - v1.3 (2026-10-11): Added "At a glance", a table of contents, results next to each success metric (§15), milestone status (§16) and §21 Outcomes and lessons learned. Requirements unchanged.
 - v1.2 (2026-10-11): Applied ADR-0002 — ESPN replaces FotMob for team possession, because `soccerdata` removed its FotMob reader at FotMob's request (§7.1, §10, §16).
 - v1.1 (2026-10-03): Applied ADR-0001 — React + TypeScript SPA replaces Streamlit (§10, §10.1, §12, §13, §14, §16, §18, §19).

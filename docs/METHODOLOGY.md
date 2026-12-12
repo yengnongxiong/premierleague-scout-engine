@@ -25,7 +25,9 @@ as-of date; missing data stays missing and is shown as "Not available", never as
 Sources (PRD §7.1): the official Fantasy Premier League API (minutes, starts, FPL xG/xA,
 tackles, recoveries, clearances/blocks/interceptions, availability), the vaastav FPL archive
 (past seasons), Understat via `soccerdata` (xG, npxG, xA, xGChain, xGBuildup, shots, key passes,
-PPDA, deep completions), ESPN's public scoreboard JSON (possession, ADR-0002), Transfermarkt through a
+PPDA, deep completions), ESPN's public scoreboard JSON (possession, ADR-0002; also match
+attendance and club colours for the league map), Wikidata (stadium location and capacity,
+ADR-0003), Transfermarkt through a
 self-hosted `transfermarkt-api` (estimated market value, position, date of birth, contract) with
 the `transfermarkt-datasets` export as a labelled-stale fallback, and manual override CSVs that
 need a reason and a date. FBref advanced stats are not used (removed January 2026).

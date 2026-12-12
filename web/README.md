@@ -5,14 +5,15 @@ calculates a number itself: everything on screen comes from the API with its sou
 
 ## Pages
 
-| Page               | URL                      | What you can do                                                                                                                     |
-| ------------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Club diagnosis     | `/`                      | Pick a club and see its needs by position, the stats behind each one, weak links and squad risks.                                   |
-| Shortlist          | `/clubs/:id/needs/:need` | See ranked candidates for a need, open the FitScore breakdown, filter by value, age and minutes, and switch on the Moneyball view.  |
-| Player             | `/players/:id`           | Percentiles against position peers, value, age curve, similar players, and a scouting report to copy or download (PDF or Markdown). |
-| Compare            | `/compare`               | Two players side by side, with the club's need KPIs highlighted.                                                                    |
-| Backtest           | `/backtest`              | Did last season's diagnosed needs match the positions clubs then signed?                                                            |
-| Methodology & data | `/methodology`           | Data freshness, KPI definitions and weights, thresholds, model runs, limitations.                                                   |
+| Page               | URL                      | What you can do                                                                                                                         |
+| ------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| League map         | `/`                      | Every club at its stadium on a hex map of Britain. Switch lenses (attack, defence, crowds, value, need…) and click a club for its view. |
+| Club diagnosis     | `/clubs`                 | Pick a club and see its needs by position, the stats behind each one, weak links and squad risks.                                       |
+| Shortlist          | `/clubs/:id/needs/:need` | See ranked candidates for a need, open the FitScore breakdown, filter by value, age and minutes, and switch on the Moneyball view.      |
+| Player             | `/players/:id`           | Percentiles against position peers, value, age curve, similar players, and a scouting report to copy or download (PDF or Markdown).     |
+| Compare            | `/compare`               | Two players side by side, with the club's need KPIs highlighted.                                                                        |
+| Backtest           | `/backtest`              | Did last season's diagnosed needs match the positions clubs then signed?                                                                |
+| Methodology & data | `/methodology`           | Data freshness, KPI definitions and weights, thresholds, model runs, limitations.                                                       |
 
 ## How it is built
 

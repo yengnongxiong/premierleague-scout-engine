@@ -38,6 +38,7 @@ async function synthetic(page) {
       { status: "ok", version: "1.0.0", warehouse_version: "synthetic test data" },
     ],
     [/\/api\/teams$/, data.teams],
+    [/\/api\/teams\/map$/, data.leagueMap],
     [/\/api\/teams\/search/, (url) => data.teamSearch(url.searchParams.get("q") ?? "")],
     [/\/api\/teams\/\d+\/diagnosis/, data.diagnosis],
     [/\/api\/teams\/\d+\/recommendations/, data.shortlist],
@@ -120,7 +121,13 @@ try {
     incumbent = shortlist.incumbent?.player_id ?? player;
   }
   const top = { fullPage: false };
-  await shoot(page, `/?team=${team}`, "diagnosis", "Top needs", undefined, top);
+  // The map is a full-screen page: shoot it at a desktop size.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await shoot(page, "/", "map", "Results as of", undefined, top);
+  await shoot(page, `/?club=${team}`, "map-club", "Club view", undefined, top);
+  await shoot(page, "/?lens=value", "map-lens", "Squad value", undefined, top);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await shoot(page, `/clubs?team=${team}`, "diagnosis", "Top needs", undefined, top);
   await shoot(page, `/clubs/${team}/needs/${need}`, "shortlist", "Candidates (", (p) =>
     p.getByRole("button", { name: /Why\?/ }).first().click(),
   );

@@ -15,7 +15,7 @@ Current milestone: M10 v1.1 "Map & more data" (owner request 2026-12-12; M0-M9 a
 - [x] M10-04 `GET /teams/map`: one entry per current club (stadium, colour, Elo, attendance, table, team KPIs, squad value, top need) + OpenAPI + TS types
 - [x] M10-05 Web: Civilization-style UK hex map as the home page (stadium "cities", club territories, lenses, club panel); diagnosis moves to /clubs — tested in loading/empty/error/success
 - [x] M10-06 Leaner FPL ingest: one `event/{gw}/live` request per gameweek instead of one `element-summary` per player (~10-20 requests instead of ~430); element-summary only for double gameweeks and mid-season movers. Verified on live data: identical rows for every finished match (2,546 player-matches, GW1-6). (Replaces the Elo feature: ClubElo is unreachable.)
-- [ ] M10-07 README rewrite (tech stack explained for every reader) + new screenshots; PRD v1.4 + ADR-0003
+- [x] M10-07 README rewrite (tech stack explained for every reader) + new map screenshots; PRD v1.4 + ADR-0003; CLAUDE.md, METHODOLOGY and web/README updated for the new home page
 
 ### Earlier milestones (M0-M9, stretch)
 - [x] M0-01 Apply ADR-0001 edits to PRD, bump to v1.1 + changelog — PRD diff matches ADR list
@@ -161,12 +161,18 @@ The first run against live data (every earlier session used synthetic fixtures i
 - (none) PyPI files and npm both install through the agent proxy as of 2026-10-06 (remove `pypi.org`, `files.pythonhosted.org` and `registry.npmjs.org` from `NO_PROXY`/`no_proxy`/`npm_config_noproxy` first), so all checks run locally and Preflight is only needed when that stops working.
 
 ## Questions for Yengnong (non-blocking; default chosen)
+- Understat stopped serving its JSON endpoints on 2026-12-12: `getStatData` and `getLeagueData` return the homepage HTML (checked once with 2 requests; not an anti-bot page, no upstream soccerdata issue yet; soccerdata 2026.43 has no fix). Noted once, not retried. Builds use the 2026-10-11 Understat snapshots, which keep their own as-of dates. Default: wait for a soccerdata fix, then `uv lock --upgrade-package soccerdata`. (soccerdata had also cached the HTML as `~/soccerdata/data/Understat/leagues.json`, which would have broken every later run; that file was deleted.)
+- ClubElo (`api.clubelo.com`) timed out from your network on 2026-12-12. If it loads in your browser, a club-strength lens and a value-model feature can use it. Default: parked (M10-03).
+- Free source worth adding next: football-data.co.uk CSVs (shots on target, corners, fouls, referees and bookmaker odds per match, all PL seasons). Default: not added until you say so.
 - ~~Understat live schema~~: verified on the owner's machine 2026-10-11 (both seasons ingest and parse). FotMob is gone from `soccerdata` (ADR-0002).
 - ~~transfermarkt-datasets URL~~: verified 2026-10-11 (players + valuations download and parse; valuations end 2026-06-12, the players table is older still).
 - Please run the self-hosted `felipeall/transfermarkt-api` on :8001 (or change `ingest.base_urls.transfermarkt`) before `scout ingest --source transfermarkt`. Without it 19% of FPL minutes (summer arrivals, promoted clubs) have no Transfermarkt estimated market value. Default: the stale datasets fallback.
 - Players still unlinked to Understat after the matching fix (e.g. "Mathis Cherki" / Rayan Cherki, "Valentino" / Tino Livramento, "Yeremi" / Yéremy Pino) can be added to `data/overrides/player_overrides.csv` if you confirm they are the same people. Default: left in review rather than guessed.
 
 ## Decisions log (minor)
+- 2026-12-12: ESPN refresh carries forward match days whose matches had all finished in the previous snapshot (finished results don't change); only new or unfinished days are requested. The last full refresh made 160 requests (~5 min at 0.5/s); a weekly refresh now needs a handful.
+- 2026-12-12: FPL per-match rows come from `event/{gw}/live` (one request per started gameweek); `element-summary` only for players whose gameweek can't be split by match (double gameweek, or the fixture isn't his current club's: a mid-season move), for their whole season, so nothing is counted twice. First live run: 34 FPL requests in 33 s (was ~450 at 1/s). Players with 0 season minutes get no rows, as before.
+- 2026-12-12: README leads with the league map and a plain-words "Built with" table (every tool: what it is, its job here); detailed method, engineering skills and commands moved into collapsible sections.
 - 2026-12-12: Stadium coordinates come from Wikidata (CC0, one SPARQL request) with a committed `data/overrides/venue_overrides.csv` for clubs Wikidata hasn't updated (Brentford still listed at Griffin Park). The query has no "instance of" filter: Chelsea's item is typed differently, and non-club items never match an FPL club name.
 - 2026-10-11: Presentation pass (owner request): README screenshots now come from the live dashboard (owner's choice; every number on them shows its source and as-of date), superseding the 2026-10-06 synthetic-screenshot decision. `npm run screenshots -- --live` takes `SCOUT_SCREENSHOT_TEAM`, captures page tops instead of full pages, and photographs single cards (Moneyball chart, scouting report).
 - 2026-10-11: MIT license added for the code (owner's choice; pyproject already declared MIT). Scraped data stays personal, non-commercial and uncommitted.

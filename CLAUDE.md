@@ -14,6 +14,7 @@ This repo is built by unattended Claude Code sessions started by an hourly sched
 
 ### Locked decisions (don't revisit)
 - Front end: React + TypeScript SPA in `web/` (ADR-0001). No Streamlit.
+- Home page: the league map at `/` (ADR-0003); club diagnosis lives at `/clubs`.
 - M0 scaffolds both the Python package and `web/` so CI covers both stacks from day one; M8 builds the real pages.
 - Default benchmark: top 6 of last season's table, with toggles for league / top 4 / custom.
 - Candidate pool: Premier League only. Stretch S1 (event data) and S6 (top-5 leagues) need the owner's go-ahead: do not start them.
